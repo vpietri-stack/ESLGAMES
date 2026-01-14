@@ -1,0 +1,2354 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Classroom Survivors: ESL Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* Core Styles */
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            font-family: 'Fredoka', sans-serif;
+            touch-action: none;
+            user-select: none;
+            color: white;
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        /* UI Overlays */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+            backdrop-filter: blur(5px);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* HUD */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 15;
+        }
+
+        /* Inventory */
+        #inventory {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            max-width: 40%;
+        }
+
+        .inv-slot {
+            width: 40px;
+            height: 40px;
+            background: rgba(0, 0, 0, 0.6);
+            border: 2px solid #555;
+            border-radius: 4px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 20px;
+            position: relative;
+        }
+
+        .inv-level {
+            position: absolute;
+            bottom: -5px;
+            right: -5px;
+            background: #D84315;
+            color: white;
+            font-size: 10px;
+            padding: 1px 4px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+
+        /* HP Bar */
+        #status-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            text-align: right;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 10px;
+        }
+
+        .hp-container {
+            width: 200px;
+            height: 24px;
+            background: #333;
+            border: 2px solid #555;
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .hp-fill {
+            height: 100%;
+            background: #ff3333;
+            width: 100%;
+            transition: width 0.1s;
+        }
+
+        .hp-text {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 14px;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px black;
+        }
+
+        /* XP Bar */
+        .xp-bar-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 10px;
+            background: #333;
+        }
+
+        .xp-bar-fill {
+            height: 100%;
+            background: #00ff88;
+            width: 0%;
+            transition: width 0.2s;
+            box-shadow: 0 0 10px #00ff88;
+        }
+
+        /* Stats Badge */
+        #game-stats {
+            position: absolute;
+            top: 60px;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .stat-badge {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 18px;
+        }
+
+        /* Components */
+        .game-btn {
+            background: #FF8A65;
+            border-bottom: 4px solid #D84315;
+            color: white;
+            border-radius: 12px;
+            padding: 12px 24px;
+            font-weight: bold;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: transform 0.1s;
+            pointer-events: auto;
+        }
+
+        .game-btn:active {
+            transform: translateY(4px);
+            border-bottom-width: 0;
+        }
+
+        .card {
+            background: white;
+            color: #475569;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            transition: transform 0.2s;
+            cursor: pointer;
+            border: 4px solid #FF8A65;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            pointer-events: auto;
+        }
+
+        .card:hover {
+            transform: scale(1.05);
+            border-color: #D84315;
+        }
+
+        .powerup-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            max-width: 900px;
+            width: 95%;
+            pointer-events: auto;
+        }
+
+        @media (max-width: 768px) {
+            .powerup-grid {
+                grid-template-columns: 1fr;
+                width: 90%;
+                gap: 15px;
+            }
+
+            .card {
+                padding: 15px;
+                /* reduce padding on mobile */
+            }
+        }
+
+        /* Minigames */
+        .minigame-container {
+            background: linear-gradient(135deg, #E0F7FA 0%, #E1BEE7 100%);
+            width: 800px;
+            /* Increased Width */
+            max-width: 95%;
+            /* Responsive width */
+            border-radius: 20px;
+            padding: 20px;
+            color: #475569;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.5);
+            position: relative;
+            pointer-events: auto;
+        }
+
+        .letter-bubble {
+            width: 50px;
+            height: 50px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            cursor: pointer;
+            border-bottom: 3px solid #ccc;
+        }
+
+        /* Improved Draggable Styles */
+        .draggable {
+            background: #FF8A65;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1.1rem;
+            border-bottom: 4px solid #D84315;
+            display: inline-block;
+            margin: 6px;
+            touch-action: manipulation;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.1s;
+        }
+
+        .draggable:active {
+            transform: translateY(2px);
+            border-bottom-width: 2px;
+        }
+
+        .draggable.correct {
+            background-color: #22c55e !important;
+            /* Green-500 */
+            border-color: #15803d !important;
+        }
+
+        .draggable.wrong {
+            background-color: #ef4444 !important;
+            /* Red-500 */
+            border-color: #b91c1c !important;
+            animation: shake 0.3s ease-in-out;
+        }
+
+        /* Improved Drop Zone Styles */
+        .drop-zone {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            min-width: 90px;
+            height: 50px;
+            border-bottom: 3px dashed #94a3b8;
+            margin: 0 5px;
+            vertical-align: middle;
+            transition: all 0.2s;
+            background-color: rgba(255, 255, 255, 0.5);
+            border-radius: 8px;
+        }
+
+        .drop-zone.filled {
+            border-bottom: none;
+            background-color: transparent;
+            width: auto;
+        }
+
+        .sentence-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+            font-size: 1.4rem;
+            line-height: 1.8;
+            background: rgba(255, 255, 255, 0.6);
+            padding: 10px;
+            border-radius: 10px;
+        }
+
+        .floating {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+
+        @keyframes shake {
+
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+
+            25% {
+                transform: translateX(-5px);
+            }
+
+            75% {
+                transform: translateX(5px);
+            }
+        }
+
+        .shake {
+            animation: shake 0.3s ease-in-out;
+        }
+
+        .damage-text {
+            position: absolute;
+            color: #ff0055;
+            font-weight: bold;
+            font-size: 20px;
+            pointer-events: none;
+            animation: rise 0.5s ease-out forwards;
+            text-shadow: 1px 1px 0px white;
+        }
+
+        @keyframes rise {
+            to {
+                transform: translateY(-30px);
+                opacity: 0;
+            }
+        }
+
+        .upgrade-badge {
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            background: #FFD700;
+            color: #D84315;
+            font-weight: bold;
+            padding: 5px 10px;
+            border-radius: 20px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            font-size: 0.9rem;
+            transform: rotate(10deg);
+        }
+
+        /* Feedback Colors */
+        .text-red-500 {
+            color: #ef4444;
+        }
+
+        .text-green-500 {
+            color: #22c55e;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- HUD -->
+    <div id="hud">
+        <div class="xp-bar-container">
+            <div class="xp-bar-fill" id="xpBar"></div>
+        </div>
+
+        <div id="inventory"></div>
+
+        <div id="status-panel">
+            <div class="hp-container">
+                <div class="hp-fill" id="hpBarFill"></div>
+                <div class="hp-text"><span id="hpText">100/100</span></div>
+            </div>
+        </div>
+
+        <div id="game-stats">
+            <div class="stat-badge">LVL <span id="levelDisplay">1</span></div>
+            <div class="stat-badge"><i class="fas fa-clock"></i> <span id="timerDisplay">00:00</span></div>
+            <div class="stat-badge"><i class="fas fa-skull"></i> <span id="killDisplay">0</span></div>
+        </div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Start Screen -->
+    <div id="startScreen" class="overlay">
+        <h1
+            class="text-6xl font-bold mb-4 text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-orange-500 floating">
+            Classroom Survivors</h1>
+
+        <!-- Content Selector -->
+        <div class="mb-6 flex flex-col items-center gap-2 bg-black/40 p-4 rounded-xl border border-white/20">
+            <label class="text-yellow-400 font-bold text-sm tracking-widest uppercase mb-1">Select Lesson
+                Content</label>
+            <div class="flex gap-3">
+                <select id="sel-book"
+                    class="bg-gray-800 text-white border border-gray-600 rounded px-3 py-2 font-bold focus:outline-none focus:border-yellow-400">
+                    <option value="PU1">PU1</option>
+                </select>
+                <select id="sel-unit"
+                    class="bg-gray-800 text-white border border-gray-600 rounded px-3 py-2 font-bold focus:outline-none focus:border-yellow-400">
+                    <!-- Populated by JS -->
+                </select>
+                <!-- Session Removed -->
+            </div>
+        </div>
+
+        <p class="mb-8 text-xl text-gray-300">Survive the horde. Learn English. Power Up.</p>
+        <button class="game-btn text-2xl" onclick="startGame()">START GAME</button>
+        <p class="mt-4 text-sm text-gray-400">Use WASD/Arrows or Touch to move.</p>
+    </div>
+
+    <!-- Level Up Menu -->
+    <div id="levelUpMenu" class="overlay hidden">
+        <h2 class="text-4xl font-bold mb-8 text-yellow-300 text-center">CHOOSE A POWER UP</h2>
+        <div class="powerup-grid" id="powerup-cards-container"></div>
+    </div>
+
+    <!-- ESL Minigames -->
+
+    <!-- Spelling Game -->
+    <div id="spellingGame" class="overlay hidden">
+        <div class="minigame-container text-center">
+            <h3 class="text-2xl font-bold mb-4 text-purple-700">Spelling Challenge!</h3>
+            <button onclick="playTTS()" class="w-16 h-16 rounded-full bg-blue-500 text-white text-2xl mb-6 shadow-lg"><i
+                    class="fas fa-volume-up"></i></button>
+            <div id="spelling-input-display"
+                class="bg-white rounded-lg p-4 mb-6 text-3xl font-bold min-h-[60px] tracking-widest text-gray-700 border-2 border-dashed border-gray-300">
+            </div>
+            <div id="spelling-keyboard" class="flex flex-wrap justify-center gap-3 mb-6"></div>
+
+            <div id="spelling-actions" class="flex justify-center gap-4">
+                <button onclick="checkSpelling()" class="game-btn bg-green-500">CHECK</button>
+                <button onclick="clearSpelling()" class="game-btn bg-gray-500">CLEAR</button>
+            </div>
+
+            <!-- Result Action (Dynamically Shown) -->
+            <div id="spelling-result-action" class="hidden mt-4">
+                <!-- Injected button -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Word Rec Game -->
+    <div id="wordRecGame" class="overlay hidden">
+        <div class="minigame-container text-center">
+            <h3 class="text-2xl font-bold mb-2 text-purple-700">Quick Listen!</h3>
+            <div class="w-full bg-gray-300 h-4 mb-6 rounded-full overflow-hidden">
+                <div id="rec-timer-bar" class="h-full bg-red-500 w-full transition-all duration-[100ms] linear"></div>
+            </div>
+            <button onclick="playTTS()" class="w-16 h-16 rounded-full bg-blue-500 text-white text-2xl mb-8 shadow-lg"><i
+                    class="fas fa-volume-up"></i></button>
+
+            <div class="flex flex-wrap justify-center gap-6" id="rec-options">
+                <!-- Buttons injected dynamically -->
+            </div>
+
+            <!-- Result Action (Dynamically Shown) -->
+            <div id="rec-result-action" class="hidden mt-4">
+                <!-- Injected button -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Grammar Game -->
+    <div id="grammarGame" class="overlay hidden">
+        <div class="minigame-container">
+            <h3 class="text-2xl font-bold mb-4 text-purple-700 text-center">Complete the Sentences!</h3>
+
+            <div id="sentence-container" class="mb-6 flex flex-col gap-4">
+                <!-- Sentences injected here -->
+            </div>
+
+            <div id="word-dock" class="bg-gray-100 p-6 rounded-xl flex flex-wrap gap-4 justify-center min-h-[100px]">
+                <!-- Options injected here -->
+            </div>
+
+            <div id="grammar-actions" class="mt-6 flex justify-center gap-4">
+                <button onclick="checkGrammar()" class="game-btn bg-green-500">CHECK</button>
+                <button onclick="clearGrammar()" class="game-btn bg-gray-500">CLEAR</button>
+            </div>
+
+            <!-- Result Action (Dynamically Shown) -->
+            <div id="grammar-result-action" class="hidden mt-4 text-center">
+                <!-- Injected button -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Result Feedback -->
+    <div id="feedbackOverlay" class="overlay hidden" style="background: rgba(0,0,0,0.6);">
+        <div id="feedbackCard"
+            class="bg-white p-8 rounded-2xl text-center transform scale-0 transition-transform duration-300">
+            <div id="feedbackIcon" class="text-8xl mb-4"></div>
+            <h2 id="feedbackTitle" class="text-3xl font-bold mb-2"></h2>
+            <p id="feedbackMsg" class="text-lg text-gray-600 mb-6"></p>
+            <button onclick="closeFeedback()" class="game-btn">CONTINUE</button>
+        </div>
+    </div>
+
+    <div id="gameOverScreen" class="overlay hidden">
+        <h1 class="text-6xl font-bold text-red-500 mb-4">GAME OVER</h1>
+        <p class="text-xl text-yellow-400 mb-2 font-bold tracking-wider" id="finalContentDisplay"></p>
+        <p class="text-2xl mb-8">You survived <span id="finalTime">00:00</span></p>
+        <button class="game-btn" onclick="location.reload()">TRY AGAIN</button>
+    </div>
+
+    <script>
+        // --- COURSE CONTENT MANAGEMENT ---
+        let SPELLING_WORDS = [];
+        let SIGHT_WORDS = [];
+        let GRAMMAR_SENTENCES = [];
+
+        // Defined content availability
+        const AVAILABLE_CONTENT = {
+            "PU1": [3, 6], // Book: [List of populated Units]
+            "PU2": [6],
+            "PU3": [1, 5],
+            "Think1": [6]
+        };
+
+        function initMenus() {
+            const bookSel = document.getElementById('sel-book');
+            const unitSel = document.getElementById('sel-unit');
+
+            // Clear hardcoded/previous options
+            bookSel.innerHTML = '';
+            unitSel.innerHTML = '';
+
+            // Populate Books
+            Object.keys(AVAILABLE_CONTENT).forEach(book => {
+                const opt = document.createElement('option');
+                opt.value = book;
+                opt.innerText = book;
+                bookSel.appendChild(opt);
+            });
+
+            // Update Units based on selected Book
+            function updateUnits() {
+                const selectedBook = bookSel.value;
+                const units = AVAILABLE_CONTENT[selectedBook] || [];
+
+                unitSel.innerHTML = '';
+                units.forEach(unit => {
+                    const opt = document.createElement('option');
+                    opt.value = unit;
+                    opt.innerText = `Unit ${unit}`;
+                    unitSel.appendChild(opt);
+                });
+                // Reload content whenever selection changes to ensure data matches UI
+                loadContent();
+            }
+
+            bookSel.addEventListener('change', updateUnits);
+            unitSel.addEventListener('change', loadContent);
+
+            // Initial population
+            if (Object.keys(AVAILABLE_CONTENT).length > 0) {
+                bookSel.value = Object.keys(AVAILABLE_CONTENT)[0];
+                updateUnits();
+            }
+        }
+
+        function loadContent() {
+            const book = document.getElementById('sel-book').value;
+            const unit = document.getElementById('sel-unit').value;
+
+            // Default to empty/placeholders
+            SPELLING_WORDS = [];
+            SIGHT_WORDS = [];
+            GRAMMAR_SENTENCES = [];
+
+            if (book === 'PU1' && unit === '3') {
+                // Content for PU1 Unit 3
+                SPELLING_WORDS = ['cow', 'donkey', 'horse', 'spider', 'sheep', 'goat', 'cat', 'chicken', 'dog', 'duck', 'angry', 'funny', 'beautiful', 'happy', 'sad', 'ugly'];
+                SIGHT_WORDS = [["the", "they"], ["they're", "they've got"], ["has", "hasn't"], ["is", "isn't"], ["are", "aren't"], ["have", "haven't"], ["he's", "he's got"], ["I'm", "I've got"], ["it", "it's got"], ["we", "we've got"]];
+                GRAMMAR_SENTENCES = [
+                    "Rocky's a rooster. He isn't a hen.",
+                    "Rocky isn't a hen. He's a rooster.",
+                    "Rocky's got wings, he hasn't got arms.",
+                    "Rocky hasn't got arms, he's got wings.",
+                    "Henrietta's a hen. She isn't a rooster.",
+                    "Henrietta isn't a rooster. She's a hen.",
+                    "Henrietta's got 2 legs, she hasn't got 4 legs.",
+                    "Henrietta hasn't got 4 legs, she's got 2 legs.",
+                    "Harry's a horse. He isn't a donkey.",
+                    "Harry isn't a donkey. He's a horse.",
+                    "Harry's got a long tail, he hasn't got a long nose.",
+                    "Harry hasn't got a long nose, he's got a long tail.",
+                    "Gracie's a goat. She isn't a sheep.",
+                    "Gracie isn't a sheep. She's a goat.",
+                    "Gracie's got 2 eyes, she hasn't got 2 mouths.",
+                    "Gracie hasn't got 2 mouths, she's got 2 eyes.",
+                    "Shelly's a sheep. She isn't a goat.",
+                    "Shelly isn't a goat. She's a sheep.",
+                    "Shelly's got 4 legs, she hasn't got arms.",
+                    "Shelly hasn't got arms, she's got 4 legs.",
+                    "Cameron's small. He isn't big.",
+                    "Cameron isn't big. He's small.",
+                    "Cameron's got 4 legs, he hasn't got arms.",
+                    "Cameron hasn't got arms, he's got 4 legs."
+                ];
+            } else if (book === 'PU1' && unit === '6') {
+                // Content for PU1 Unit 6
+                SPELLING_WORDS = ['bear', 'lorry', 'snake', 'bus', 'car', 'bus stop', 'flower', 'park', 'tiger', 'crocodile', 'motorbike', 'shop', 'zebra', 'lizard', 'giraffe', 'elephant', 'hippo', 'polar bear', 'zoo', 'train', 'tree', 'garden'];
+                SIGHT_WORDS = [["there", "their"], ["there's", "there is"], ["there are", "they are"], ["Are there", "Is there"], ["Is there", "Are there"], ["there isn't", "there aren't"], ["there aren't", "there isn't"]];
+                GRAMMAR_SENTENCES = [
+                    "Are there any bears? Yes, there are.",
+                    "Are there any cars? Yes, there are.",
+                    "Are there any tigers? Yes, there are.",
+                    "Are there any zebras? Yes, there are.",
+                    "Are there any hippos? Yes, there are.",
+                    "Are there any trees? Yes, there are.",
+                    "Are there any lorries? No, there aren't.",
+                    "Are there any bus stops? No, there aren't.",
+                    "Are there any crocodiles? No, there aren't.",
+                    "Are there any lizards? No, there aren't.",
+                    "Are there any polar bears? No, there aren't.",
+                    "Are there any gardens? No, there aren't.",
+                    "Is there a snake? Yes, there is.",
+                    "Is there a flower? Yes, there is.",
+                    "Is there a motorbike? Yes, there is.",
+                    "Is there a giraffe? Yes, there is.",
+                    "Is there a zoo? Yes, there is.",
+                    "Is there a bus? No, there isn't.",
+                    "Is there a park? No, there isn't.",
+                    "Is there a shop? No, there isn't.",
+                    "Is there an elephant? No, there isn't.",
+                    "Is there a train? No, there isn't.",
+                    "There aren't any tigers, but there's a zebra.",
+                    "There isn't a tiger, but there are some zebras.",
+                    "There are some tigers, but there isn't a zebra.",
+                    "There's a tiger, but there aren't any zebras.",
+                    "There aren't any snakes, but there's a lizard.",
+                    "There isn't a snake, but there are some lizards.",
+                    "There are some snakes, but there isn't a lizard.",
+                    "There's a snake, but there aren't any lizards.",
+                    "There aren't any crocodiles, but there's a hippo.",
+                    "There isn't a crocodile, but there are some hippos.",
+                    "There are some crocodiles, but there isn't a hippo.",
+                    "There's a crocodile, but there aren't any hippos.",
+                    "There aren't any giraffes, but there's an elephant.",
+                    "There isn't a giraffe, but there are some elephants.",
+                    "There are some giraffes, but there isn't an elephant.",
+                    "There's a giraffe, but there aren't any elephants.",
+                    "There aren't any cars, but there's a motorbike.",
+                    "There isn't a car, but there are some motorbikes.",
+                    "There are some cars, but there isn't a motorbike.",
+                    "There's a car, but there aren't any motorbikes.",
+                    "There aren't any buses, but there's a lorry.",
+                    "There isn't a bus, but there are some lorries.",
+                    "There are some buses, but there isn't a lorry.",
+                    "There's a bus, but there aren't any lorries.",
+                    "There aren't any trains, but there's a bus.",
+                    "There isn't a train, but there are some buses.",
+                    "There are some trains, but there isn't a bus.",
+                    "There's a train, but there aren't any buses.",
+                    "There aren't any parks, but there's a garden.",
+                    "There isn't a park, but there are some gardens.",
+                    "There are some parks, but there isn't a garden.",
+                    "There's a park, but there aren't any gardens.",
+                    "There aren't any flowers, but there's a tree.",
+                    "There isn't a flower, but there are some trees.",
+                    "There are some flowers, but there isn't a tree.",
+                    "There's a flower, but there aren't any trees.",
+                    "There aren't any shops, but there's a bus stop.",
+                    "There isn't a shop, but there are some bus stops.",
+                    "There are some shops, but there isn't a bus stop.",
+                    "There's a shop, but there aren't any bus stops.",
+                    "There aren't any zoos, but there's a park.",
+                    "There isn't a zoo, but there are some parks.",
+                    "There are some zoos, but there isn't a park.",
+                    "There's a zoo, but there aren't any parks."
+                ];
+            } else if (book === 'PU3' && unit === '1') {
+                SPELLING_WORDS = ['catch', 'dance', 'shout', 'laugh', 'jump', 'hop', 'skip', 'climb', 'dress up', 'hold', 'smile', 'stand', 'midnight', 'half past', 'midday', "o'clock", 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+                // Sight words list as single-item arrays so they can be picked as targets
+                SIGHT_WORDS = [['catch'], ['dance'], ['shout'], ['laugh'], ['jump'], ['hop'], ['skip'], ['climb'], ['dress up'], ['hold'], ['smile'], ['stand'], ['midnight'], ['half past'], ['midday'], ["o'clock"]];
+                GRAMMAR_SENTENCES = [
+                    "I couldn't catch a ball when I was three.",
+                    "I could catch a ball when I was five.",
+                    "He couldn't swim when he was six.",
+                    "He could swim when he was six.",
+                    "She couldn't climb trees when she was four.",
+                    "She could climb trees when she was nine.",
+                    "I could cook when I was five.",
+                    "I couldn't cook when I was one.",
+                    "They could dance when they were four.",
+                    "They couldn't dance when they were two.",
+                    "You could jump when you were three.",
+                    "You couldn't jump when you were two.",
+                    "We could read when we were six.",
+                    "We couldn't read when we were two."
+                ];
+            } else if (book === 'PU3' && unit === '5') {
+                SPELLING_WORDS = ["gold", "silver", "wing", "bright", "light", "spotted", "spots", "striped", "stripes", "plain", "paper", "made of", "trousers", "shirt", "T-shirt", "jacket", "costume", "shoes", "rubber", "wearing", "metal", "paper", "wood", "wool", "card", "glass", "plastic"];
+                SIGHT_WORDS = [["flexible"], ["rigid"], ["heavy"], ["light"], ["smooth"], ["rough"], ["plastic"], ["rubber"], ["gold"], ["silver"], ["wing"], ["bright"], ["light"], ["spotted"], ["spots"], ["striped"], ["stripes"], ["plain"], ["paper"], ["made of"], ["trousers"], ["shirt"], ["T-shirt"], ["jacket"], ["costume"], ["shoes"], ["rubber"], ["wearing"], ["metal"], ["paper"], ["wood"], ["wool"], ["card"], ["glass"], ["plastic"]];
+                GRAMMAR_SENTENCES = [
+                    "This crown is made of gold. It's heavy", "This table is made of wood. It's rigid", "This ruler is made of plastic. It's flexible", "This house is made of bricks. It's rough", "This newspaper is made of paper. It's light", "This slide is made of metal. It's smooth", "This sweater is made of wool. It's soft", "This scarf is made of wool. It's warm", "These windows are made of glass. They're smooth", "This vase is made of glass. It isn't strong", "This box is made of cardboard. It's light", "This tube is made of cardboard. It's light", "This tire is made of rubber. It's flexible", "These boots are made of rubber. They're flexible"
+                ];
+            } else if (book === 'PU2' && unit === '6') {
+                SPELLING_WORDS = ["Cloud", "cold", "hot", "rain", "rainbow", "snow", "sunny", "wind", "weather", "cloudy", "windy", "raining", "snowing", "boots", "coat", "scarf", "shorts", "sweater", "T-shirt", "take off", "put on", "wear", "wearing"];
+                SIGHT_WORDS = [['there'], ['was'], ["wasn't"], ['were'], ["weren't"], ['is'], ["isn't"], ['am'], ['am not'], ['are'], ["aren't"]];
+                GRAMMAR_SENTENCES = [
+                    "Were there any clouds? Yes, there were.",
+                    "Were there any boots? Yes, there were.",
+                    "Were there any shorts? Yes, there were.",
+                    "Were there any clouds? Yes, there were.",
+                    "Were there any boots? Yes, there were.",
+                    "Were there any shorts? Yes, there were.",
+                    "Were there any clouds? No, there weren't.",
+                    "Were there any boots? No, there weren't.",
+                    "Were there any shorts? No, there weren't.",
+                    "Were there any clouds? No, there weren't.",
+                    "Were there any boots? No, there weren't.",
+                    "Were there any shorts? No, there weren't.",
+                    "Was there a rainbow? Yes, there was.",
+                    "Was there a coat? Yes, there was.",
+                    "Was there a scarf? Yes, there was.",
+                    "Was there a sweater? Yes, there was.",
+                    "Was there a T-shirt? Yes, there was.",
+                    "Was there a rainbow? No, there wasn't.",
+                    "Was there a coat? No, there wasn't.",
+                    "Was there a scarf? No, there wasn't.",
+                    "Was there a sweater? No, there wasn't.",
+                    "Was there a T-shirt? No, there wasn't.",
+                    "There weren't any clouds, but there was a rainbow.",
+                    "There wasn't a rainbow, but there were some clouds.",
+                    "There were some clouds, but there wasn't a rainbow.",
+                    "There was a rainbow, but there weren't any clouds.",
+                    "There weren't any boots, but there was a coat.",
+                    "There wasn't a coat, but there were some boots.",
+                    "There were some boots, but there wasn't a coat.",
+                    "There was a coat, but there weren't any boots.",
+                    "There weren't any shorts, but there was a T-shirt.",
+                    "There wasn't a T-shirt, but there were some shorts.",
+                    "There were some shorts, but there wasn't a T-shirt.",
+                    "There was a T-shirt, but there weren't any shorts.",
+                    "There weren't any clouds, but there was rain.",
+                    "There wasn't rain, but there were some clouds.",
+                    "There were some clouds, but there wasn't rain.",
+                    "There was rain, but there weren't any clouds.",
+                    "There weren't any boots, but there was a scarf.",
+                    "There wasn't a scarf, but there were some boots.",
+                    "There were some boots, but there wasn't a scarf.",
+                    "There was a scarf, but there weren't any boots.",
+                    "There weren't any shorts, but there was a sweater.",
+                    "There wasn't a sweater, but there were some shorts.",
+                    "There were some shorts, but there wasn't a sweater.",
+                    "There was a sweater, but there weren't any shorts.",
+                    "There weren't any clouds, but there was snow.",
+                    "There wasn't snow, but there were some clouds.",
+                    "There were some clouds, but there wasn't snow.",
+                    "There was snow, but there weren't any clouds.",
+                    "There weren't any boots, but there was a coat.",
+                    "There wasn't a coat, but there were some boots.",
+                    "There were some boots, but there wasn't a coat.",
+                    "There was a coat, but there weren't any boots.",
+                    "There weren't any clouds, but there was wind.",
+                    "There wasn't wind, but there were some clouds.",
+                    "There were some clouds, but there wasn't wind.",
+                    "There was wind, but there weren't any clouds.",
+                    "There weren't any shorts, but there was a T-shirt.",
+                    "There wasn't a T-shirt, but there were some shorts.",
+                    "There were some shorts, but there wasn't a T-shirt.",
+                    "There was a T-shirt, but there weren't any shorts.",
+                    "There weren't any clouds, but there was sunshine.",
+                    "There wasn't sunshine, but there were some clouds.",
+                    "There were some clouds, but there wasn't sunshine.",
+                    "There was sunshine, but there weren't any clouds.",
+                    "Is it sunny today? Yes, it is.",
+                    "Is it raining today? No, it isn't.",
+                    "Is it snowing today? Yes, it is.",
+                    "Is it windy today? No, it isn't.",
+                    "Is it cloudy today? Yes, it is.",
+                    "Is it cloudy today? No, it isn't.",
+                    "Is it sunny today? No, it isn't.",
+                    "Was it snowing yesterday? Yes, it was",
+                    "Was it snowing yesterday? No, it wasn't",
+                    "Was it sunny yesterday? Yes, it was",
+                    "Was it sunny yesterday? No, it wasn't",
+                    "Was it raining yesterday? Yes, it was",
+                    "Was it raining yesterday? No, it wasn't",
+                    "Was it windy yesterday? Yes, it was",
+                    "Was it windy yesterday? No, it wasn't",
+                    "Was it cloudy yesterday? Yes, it was",
+                    "Was it cloudy yesterday? No, it wasn't",
+                    "How's the weather today? It's sunny.",
+                    "How's the weather today? It's raining.",
+                    "How's the weather today? It's cloudy.",
+                    "How's the weather today? It's windy.",
+                    "How's the weather today? It's snowy.",
+                    "How was the weather yesterday? It was sunny.",
+                    "How was the weather yesterday? It was raining.",
+                    "How was the weather yesterday? It was cloudy.",
+                    "How was the weather yesterday? It was windy.",
+                    "How was the weather yesterday? It was snowy.",
+                    "How's the temperature today? It's cold.",
+                    "How's the temperature today? It's cool.",
+                    "How's the temperature today? It's warm.",
+                    "How's the temperature today? It's hot.",
+                    "How was the temperature yesterday? It was cold.",
+                    "How was the temperature yesterday? It was cool.",
+                    "How was the temperature yesterday? It was warm.",
+                    "How was the temperature yesterday? It was hot.",
+                ];
+            } else if (book === 'Think1' && unit === '6') {
+                SPELLING_WORDS = ["cheerful", "confident", "easy-going", "funny", "generous", "helpful", "intelligent", "friendly", "honest", "kind", "patient", "sensible", "boring", "horrible", "jealous", "lazy", "last"];
+                SIGHT_WORDS = [
+                    ["be", "was"], ["begin", "began"], ["bring", "brought"], ["build", "built"], ["buy", "bought"],
+                    ["can", "could"], ["catch", "caught"], ["choose", "chose"], ["come", "came"], ["do", "did"],
+                    ["drive", "drove"], ["eat", "ate"], ["fall", "fell"], ["feel", "felt"], ["find", "found"],
+                    ["fly", "flew"], ["forget", "forgot"], ["get", "got"], ["go", "went"], ["grow", "grew"],
+                    ["hear", "heard"], ["hide", "hid"], ["hold", "held"], ["keep", "kept"], ["learn", "learnt"],
+                    ["let", "let"], ["lose", "lost"], ["make", "made"], ["mean", "meant"], ["meet", "met"],
+                    ["put", "put"], ["ride", "rode"], ["run", "ran"], ["say", "said"], ["see", "saw"],
+                    ["sell", "sold"], ["send", "sent"], ["sit", "sat"], ["speak", "spoke"], ["spend", "spent"],
+                    ["stand", "stood"], ["take", "took"], ["teach", "taught"], ["tell", "told"], ["think", "thought"],
+                    ["throw", "threw"], ["wake", "woke"], ["write", "wrote"], ["become", "became"], ["break", "broke"],
+                    ["cost", "cost"], ["cut", "cut"], ["draw", "drew"], ["drink", "drank"], ["give", "gave"],
+                    ["have", "had"], ["hit", "hit"], ["know", "knew"], ["leave", "left"], ["lend", "lent"],
+                    ["lie", "lay"], ["pay", "paid"], ["read", "read"], ["show", "showed"], ["sing", "sang"],
+                    ["sleep", "slept"], ["swim", "swam"], ["understand", "understood"], ["wear", "wore"], ["win", "won"],
+                    ["answer", "answered"], ["ask", "asked"], ["carry", "carried"], ["change", "changed"],
+                    ["clean", "cleaned"], ["close", "closed"], ["cook", "cooked"], ["cry", "cried"], ["dance", "danced"],
+                    ["decide", "decided"], ["drop", "dropped"], ["enjoy", "enjoyed"], ["explain", "explained"],
+                    ["finish", "finished"], ["happen", "happened"], ["help", "helped"], ["hope", "hoped"],
+                    ["invite", "invited"], ["jump", "jumped"], ["laugh", "laughed"], ["listen", "listened"],
+                    ["live", "lived"], ["look", "looked"], ["love", "loved"], ["miss", "missed"], ["move", "moved"],
+                    ["need", "needed"], ["open", "opened"], ["plan", "planned"], ["play", "played"],
+                    ["prefer", "preferred"], ["prepare", "prepared"], ["push", "pushed"], ["pull", "pulled"],
+                    ["rain", "rained"], ["remember", "remembered"], ["return", "returned"], ["save", "saved"],
+                    ["share", "shared"], ["shop", "shopped"], ["start", "started"], ["stay", "stayed"],
+                    ["stop", "stopped"], ["study", "studied"], ["talk", "talked"], ["travel", "traveled"],
+                    ["try", "tried"], ["turn", "turned"], ["use", "used"], ["visit", "visited"], ["wait", "waited"],
+                    ["walk", "walked"], ["want", "wanted"], ["wash", "washed"], ["watch", "watched"],
+                    ["work", "worked"], ["worry", "worried"]
+                ];
+                GRAMMAR_SENTENCES = [
+                    "I was sick yesterday.", "The movie began 5 minutes ago.", "He brought a cake yesterday afternoon.", "They built a house last year.",
+                    "I bought a new bag last week.", "I could not sleep last night.", "He caught the ball 2 seconds ago.", "She chose the red dress yesterday evening.",
+                    "My friend came to my house yesterday.", "I did my homework 1 hour ago.", "Dad drove the car yesterday morning.", "We ate pizza last night.",
+                    "The boy fell down 1 minute ago.", "I felt happy yesterday afternoon.", "She found her keys 2 hours ago.", "The bird flew away 5 seconds ago.",
+                    "I forgot my book yesterday morning.", "He got a gift last month.", "We went to the park last week.", "The tree grew tall last year.",
+                    "I heard a noise last night.", "The cat hid under the bed 10 minutes ago.", "She held the baby yesterday.", "He kept the money yesterday afternoon.",
+                    "We learnt English last week.", "Mom let me play outside yesterday.", "I lost my phone 3 days ago.", "She made dinner yesterday evening.",
+                    "He meant no yesterday.", "I met my teacher 2 days ago.", "He put the pen on the table 1 minute ago.", "I rode my bike last Sunday.",
+                    "The dog ran fast yesterday afternoon.", "She said hello 5 seconds ago.", "I saw a bird yesterday morning.", "He sold his car last year.",
+                    "I sent an email 1 hour ago.", "We sat on the chair 5 minutes ago.", "The man spoke to me yesterday.", "I spent 10 dollars yesterday evening.",
+                    "He stood up 1 second ago.", "She took the bus last week.", "Mr. Smith taught math last year.", "She told me a story last night.",
+                    "I thought about you yesterday.", "He threw the ball 2 minutes ago.", "I woke up at 7 yesterday morning.", "She wrote a letter last month.",
+                    "He became a doctor 5 years ago.", "I broke the cup yesterday afternoon.", "The apple cost 1 dollar yesterday.", "She cut the paper 3 minutes ago.",
+                    "The child drew a picture last night.", "I drank milk yesterday morning.", "He gave me a flower 1 hour ago.", "I had a cold last week.",
+                    "He hit the ball 5 seconds ago.", "I knew the answer yesterday.", "The bus left 10 minutes ago.", "She lent me a book yesterday afternoon.",
+                    "The dog lay on the floor last night.", "I paid for the food yesterday evening.", "We read a book last month.", "He showed me his photo yesterday.",
+                    "She sang a song 2 minutes ago.", "The baby slept well last night.", "We swam in the sea last year.", "I understood the lesson yesterday morning.",
+                    "She wore a hat last week.", "My team won the game yesterday afternoon.", "He answered the phone 1 minute ago.", "She asked a question yesterday morning.",
+                    "Dad carried the box 5 minutes ago.", "I changed my clothes yesterday evening.", "Mom cleaned the room yesterday.", "The shop closed 1 hour ago.",
+                    "We cooked dinner last night.", "The baby cried 2 hours ago.", "They danced at the party last week.", "I decided to go 3 days ago.",
+                    "He dropped the glass 5 seconds ago.", "We enjoyed the movie yesterday evening.", "The teacher explained the rule yesterday morning.", "I finished my work 30 minutes ago.",
+                    "The accident happened last year.", "He helped his friend yesterday afternoon.", "I hoped for sun yesterday.", "She invited me to lunch last week.",
+                    "The cat jumped 2 seconds ago.", "We laughed at the joke yesterday.", "I listened to music last night.", "They lived in China 5 years ago.",
+                    "She looked at the moon last night.", "I loved that toy 2 years ago.", "He missed the bus yesterday morning.", "We moved house last month.",
+                    "I needed water 10 minutes ago.", "He opened the window 1 hour ago.", "We planned our holiday last week.", "They played football yesterday afternoon.",
+                    "I preferred the blue car yesterday.", "Mom prepared lunch 2 hours ago.", "He pushed the door 1 minute ago.", "She pulled the bag yesterday evening.",
+                    "It rained hard last night.", "I remembered his name 5 seconds ago.", "He returned home yesterday evening.", "I saved money last year.",
+                    "We shared a pizza last night.", "She shopped for food yesterday morning.", "The game started 10 minutes ago.", "We stayed at home yesterday.",
+                    "The bus stopped 1 minute ago.", "I studied math last week.", "We talked on the phone 2 hours ago.", "They traveled to Japan last year.",
+                    "I tried the cake yesterday afternoon.", "The car turned left 5 seconds ago.", "I used a pen yesterday morning.", "We visited Grandma last Sunday.",
+                    "I waited for you 1 hour ago.", "She walked to the park yesterday.", "I wanted ice cream 5 minutes ago.", "Dad washed the car last week.",
+                    "I watched TV last night.", "He worked hard yesterday.", "Mom worried about me last night.", "She's cheerful. She smiles all the time.",
+                    "She's cheerful. She is never sad.", "She's cheerful. She says \"Hello\" to everyone happily.", "He's confident. He knows he is good at English.",
+                    "He's confident. He is not shy when he speaks.", "He's confident. He stands up tall and speaks strictly.", "He's easy-going. He is very relaxed.",
+                    "He's easy-going. He never gets angry about small things.", "He's easy-going. He says \"No problem\" a lot.", "He's funny. He tells great jokes.",
+                    "He's funny. He makes all his friends laugh.", "He's funny. He is like a clown in the class.", "She's generous. She buys presents for all her friends.",
+                    "She's generous. She shares her lunch with me.", "She's generous. She likes to give things to people.", "He's helpful. He helps his mum clean the house.",
+                    "She's helpful. She helps her brother with his homework.", "He's helpful. He carries the heavy bags for the teacher.", "She's intelligent. She learns very fast.",
+                    "She's intelligent. She gets 100% on her tests.", "She's intelligent. She knows the answer to every question.", "He's friendly. He talks to new students.",
+                    "She's friendly. She likes to play with everyone.", "He's friendly. Everyone likes him because he is nice.", "He's honest. He never tells a lie.",
+                    "He's honest. He always tells the truth.", "He's honest. If he breaks a window, he says \"I did it.\"", "She's kind. She is very nice to animals.",
+                    "She's kind. She helps people when they are sad.", "She's kind. She has a good heart.", "He's patient. He can wait for a long time.",
+                    "He's patient. He doesn't get angry when the bus is late.", "He's patient. He helps me slowly and doesn't say \"Hurry up!\"", "She's sensible. It is cold, so she wears a coat.",
+                    "He's sensible. He does his homework before he plays games.", "She's sensible. She doesn't do dangerous things.", "He's boring. I want to sleep when he talks.",
+                    "He's boring. He never does fun things.", "He's boring. His stories are not interesting.", "He's horrible. He kicks the dog.",
+                    "He's horrible. He shouts at his little sister.", "He's horrible. He is a very bad person.", "He's jealous. He wants my new toy.",
+                    "She's jealous. She is angry because the teacher likes me.", "He's jealous. He wants what his friend has.", "He's lazy. He stays in bed all day.",
+                    "He's lazy. He doesn't want to work or study.", "He's lazy. He never cleans his room."
+                ];
+            } else {
+                // Placeholders for other units
+                const prefix = `${book} U${unit}`;
+                SPELLING_WORDS = [`${prefix} Word1`, `${prefix} Word2`, `${prefix} Word3`, `${prefix} Word4`];
+                SIGHT_WORDS = [[`${prefix} Sight1`, `Distractor`], [`${prefix} Sight2`, `Distractor`]];
+                GRAMMAR_SENTENCES = [`${prefix} Placeholder sentence 1.`, `${prefix} Placeholder sentence 2.`];
+            }
+            console.log(`Loaded content for ${book} U${unit}`);
+        }
+
+        // Initialize menus immediately
+        initMenus();
+
+        // Load default content immediately to prevent errors before game start
+        loadContent();
+
+        const POWER_UPS = [
+            { id: 'whip', name: "Magic Whip", icon: "🪄", type: "weapon", desc: "Front Attack" },
+            { id: 'wand', name: "Spirit Wand", icon: "✨", type: "weapon", desc: "Fires at nearest enemy" },
+            { id: 'orb', name: "Orbit", icon: "🔮", type: "weapon", desc: "Spins around you" },
+            { id: 'axe', name: "Axe", icon: "🪓", type: "weapon", desc: "Add one more axe" },
+            { id: 'cross', name: "Cross", icon: "✝️", type: "weapon", desc: "Boomerang effect" },
+            { id: 'garlic', name: "Garlic", icon: "🧄", type: "weapon", desc: "Damages nearby enemies" },
+            { id: 'knife', name: "Knife", icon: "🔪", type: "weapon", desc: "Fires in facing direction" },
+            { id: 'speed', name: "Swiftness", icon: "👟", type: "stat", desc: "+10% Move Speed" },
+            { id: 'might', name: "Spinach", icon: "🥬", type: "stat", desc: "+10% Damage" },
+            { id: 'recover', name: "Heart", icon: "❤️", type: "heal", desc: "Heal 30 HP" }
+        ];
+
+        /* --- AUDIO SYSTEM --- */
+        let audioCtx;
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        const osc = (type, freq, dur, vol = 0.1) => {
+            if (!audioCtx) return;
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = type; o.frequency.value = freq;
+            o.connect(g); g.connect(audioCtx.destination);
+            g.gain.setValueAtTime(vol, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + dur);
+            o.start(); o.stop(audioCtx.currentTime + dur);
+        }
+
+        const noise = (dur) => {
+            if (!audioCtx) return;
+            const bufferSize = audioCtx.sampleRate * dur;
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+            const n = audioCtx.createBufferSource();
+            n.buffer = buffer;
+            const g = audioCtx.createGain();
+            g.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + dur);
+            n.connect(g); g.connect(audioCtx.destination);
+            n.start();
+        }
+
+        const synthShoot = (type) => {
+            if (type === 'wand') osc('sine', 800, 0.1, 0.05);
+            if (type === 'whip') noise(0.2);
+            if (type === 'orb') osc('triangle', 200, 0.3, 0.05);
+            if (type === 'axe') osc('square', 150, 0.15, 0.05);
+            if (type === 'cross') osc('sine', 600, 0.2, 0.05);
+            if (type === 'knife') osc('sawtooth', 1000, 0.1, 0.02);
+            if (type === 'garlic') osc('sine', 100, 0.5, 0.02);
+        };
+        const synthHit = () => osc('square', 100, 0.1, 0.05);
+        const synthGem = () => osc('sine', 1200, 0.1, 0.05);
+        const synthLevelUp = () => {
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+            [440, 554, 659, 880].forEach((f, i) => {
+                const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+                o.frequency.value = f; o.connect(g); g.connect(audioCtx.destination);
+                g.gain.setValueAtTime(0.1, now + i * 0.1);
+                g.gain.exponentialRampToValueAtTime(0.01, now + i * 0.1 + 0.3);
+                o.start(now + i * 0.1); o.stop(now + i * 0.1 + 0.3);
+            });
+        };
+        const synthHurt = () => {
+            if (!audioCtx) return;
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'sawtooth';
+            o.frequency.setValueAtTime(150, audioCtx.currentTime);
+            o.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 0.3);
+            g.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            g.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.3);
+            o.connect(g); g.connect(audioCtx.destination);
+            o.start(); o.stop(audioCtx.currentTime + 0.3);
+        }
+
+        const synthError = () => {
+            if (!audioCtx) return;
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'sawtooth';
+            o.frequency.setValueAtTime(100, audioCtx.currentTime);
+            o.frequency.linearRampToValueAtTime(50, audioCtx.currentTime + 0.2);
+            g.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+            o.connect(g); g.connect(audioCtx.destination);
+            o.start(); o.stop(audioCtx.currentTime + 0.2);
+        };
+
+        let currentTTSWord = "";
+        const playTTS = () => {
+            if (!currentTTSWord) return;
+            const url = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(currentTTSWord)}&type=1`;
+            const audio = new Audio(url);
+            audio.play().catch(e => console.log("TTS play failed", e));
+        };
+
+        /* --- GAME ENGINE --- */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let gameState = 'START';
+        let lastTime = 0;
+        let gameTime = 0;
+        let spawnTimer = 0;
+        let killCount = 0;
+        let bossSpawned = false;
+
+        // Scale Factor for Mobile
+        let gameScale = 1;
+
+        // Enemy Freeze Timer
+        let freezeTimer = 0;
+
+        const keys = {};
+        const joystick = { active: false, x: 0, y: 0, angle: 0, force: 0, originX: 0, originY: 0 };
+
+        const player = { x: 0, y: 0, w: 30, h: 40, speed: 3, hp: 100, maxHp: 100, level: 1, xp: 0, nextLevelXp: 10, weapons: [], stats: { might: 1, speed: 1, cooldown: 1 }, facing: 1 };
+
+        // Camera system - player stays centered, world scrolls
+        const camera = { x: 0, y: 0 };
+
+        let enemies = [];
+        let gems = [];
+        let bullets = [];
+
+        // ESL State
+        let pendingReward = null;
+        let activeMiniGame = null;
+        let rewardContext = 'levelup';
+        let spellingInput = "";
+        let recTimer = null;
+        let recTimeLeft = 0;
+        let isFirstAttempt = true;
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            gameScale = Math.min(1, Math.max(0.6, canvas.width / 800));
+            if (player.x === 0) { player.x = canvas.width / 2; player.y = canvas.height / 2; }
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+
+
+        function startGame() {
+            loadContent();
+            initAudio();
+            document.getElementById('startScreen').classList.add('hidden');
+            gameState = 'PLAYING';
+            resetGame();
+            requestAnimationFrame(gameLoop);
+            applyReward({ id: 'wand', name: 'Spirit Wand', type: 'weapon' });
+        }
+
+        function resetGame() {
+            player.x = canvas.width / 2; player.y = canvas.height / 2;
+            player.hp = 100; player.maxHp = 100; player.level = 1; player.xp = 0; player.nextLevelXp = 10;
+            player.weapons = [];
+            player.stats = { might: 1, speed: 1, cooldown: 1 };
+            enemies = []; gems = []; bullets = [];
+            gameTime = 0; killCount = 0; bossSpawned = false;
+            // Reset camera to center on player
+            camera.x = player.x - canvas.width / 2;
+            camera.y = player.y - canvas.height / 2;
+            updateHUD();
+        }
+
+        window.addEventListener('keydown', e => keys[e.key] = true);
+        window.addEventListener('keyup', e => keys[e.key] = false);
+
+        canvas.addEventListener('touchstart', e => {
+            if (e.target.id !== 'gameCanvas') return;
+            e.preventDefault(); const touch = e.touches[0];
+            joystick.active = true;
+            joystick.originX = touch.clientX; joystick.originY = touch.clientY;
+            joystick.x = touch.clientX; joystick.y = touch.clientY;
+        }, { passive: false });
+
+        canvas.addEventListener('touchmove', e => {
+            if (e.target.id !== 'gameCanvas') return;
+            e.preventDefault(); if (!joystick.active) return;
+            const touch = e.touches[0];
+            const dx = touch.clientX - joystick.originX;
+            const dy = touch.clientY - joystick.originY;
+            const distance = Math.min(Math.sqrt(dx * dx + dy * dy), 50);
+            const angle = Math.atan2(dy, dx);
+            joystick.x = joystick.originX + Math.cos(angle) * distance;
+            joystick.y = joystick.originY + Math.sin(angle) * distance;
+            joystick.angle = angle; joystick.force = distance / 50;
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', e => {
+            if (e.target.id !== 'gameCanvas') return;
+            e.preventDefault(); joystick.active = false; joystick.force = 0;
+        });
+
+        function gameLoop(timestamp) {
+            if (gameState === 'PLAYING') {
+                update();
+                draw();
+            }
+            requestAnimationFrame(gameLoop);
+        }
+
+        function update() {
+            gameTime++;
+
+            if (freezeTimer > 0) {
+                freezeTimer--;
+            }
+
+            let dx = 0, dy = 0;
+            if (keys['ArrowUp'] || keys['w']) dy = -1;
+            if (keys['ArrowDown'] || keys['s']) dy = 1;
+            if (keys['ArrowLeft'] || keys['a']) dx = -1;
+            if (keys['ArrowRight'] || keys['d']) dx = 1;
+
+            if (joystick.active) {
+                dx = Math.cos(joystick.angle) * joystick.force;
+                dy = Math.sin(joystick.angle) * joystick.force;
+            }
+
+            if (!joystick.active && (dx !== 0 || dy !== 0)) {
+                const len = Math.sqrt(dx * dx + dy * dy);
+                dx /= len; dy /= len;
+            }
+
+            // Scale movement speed by gameScale
+            const moveSpeed = player.speed * player.stats.speed * gameScale;
+            player.vx = dx; player.vy = dy; // Store velocity direction for spawn logic
+            player.x += dx * moveSpeed;
+            player.y += dy * moveSpeed;
+
+            // Update camera to follow player (player stays centered)
+            camera.x = player.x - canvas.width / 2;
+            camera.y = player.y - canvas.height / 2;
+
+            if (dx !== 0) player.facing = Math.sign(dx);
+
+            spawnTimer++;
+            // MODIFIED SPAWN RATE: Faster spawns (~33% more enemies)
+            // INCREASED SPAWN RATE: Moderately fast spawns (Adjusted down slightly)
+            // INCREASED SPAWN RATE: Moderately fast spawns (Adjusted down slightly)
+            let spawnRate = Math.max(20, (80 - (player.level * 2)) * 0.7);
+            // Mobile Scaling: Removed as per request
+
+            if (spawnTimer > spawnRate) {
+                spawnEnemy();
+                spawnTimer = 0;
+            }
+
+            updateEnemies();
+            updateBullets();
+            updateGems();
+            updateWeapons();
+
+            document.getElementById('timerDisplay').innerText = formatTime(Math.floor(gameTime / 60));
+        }
+
+        function spawnEnemy() {
+            if (killCount >= 25) {
+                // Reset progress so next boss comes in 25 kills
+                killCount = 0;
+                // Increased boss speed (faster than normal enemies)
+                // Increased boss speed (faster than normal enemies)
+                let bSpeed = 2.0 * gameScale;
+                // Mobile Scaling - Removed as per request
+
+                // Spawn boss above player in world coordinates
+                enemies.push({ x: player.x, y: player.y - canvas.height / 2 - 100, speed: bSpeed, hp: 300, maxHp: 300, type: 'boss', w: 60 });
+                return;
+            }
+
+            // Spawn enemies based on player movement
+            let ex, ey;
+            const spawnMargin = 50;
+            let spawnAngle;
+
+            // If moving, spawn in cone in front of player
+            if (Math.abs(player.vx) > 0.1 || Math.abs(player.vy) > 0.1) {
+                const moveAngle = Math.atan2(player.vy, player.vx);
+                // Cone of +/- 70 degrees
+                const offset = (Math.random() - 0.5) * (Math.PI / 1.3);
+                spawnAngle = moveAngle + offset;
+            } else {
+                // Determine angle based on last spawn or random to prevent static camping
+                spawnAngle = Math.random() * Math.PI * 2;
+            }
+
+            // Raycast from center to screen edge
+            const c = Math.cos(spawnAngle);
+            const s = Math.sin(spawnAngle);
+            const halfW = canvas.width / 2 + spawnMargin;
+            const halfH = canvas.height / 2 + spawnMargin;
+
+            // Check intersection with vertical or horizontal edges
+            // tan(theta) = s/c.  Slope of screen diag = h/w
+            if (Math.abs(s * halfW) < Math.abs(c * halfH)) {
+                // Hits vertical sides (Left/Right)
+                // x = sign(c) * W
+                // y = x * tan(theta) = x * (s/c)
+                const offsetX = Math.sign(c) * halfW;
+                const offsetY = offsetX * (s / c);
+                ex = camera.x + canvas.width / 2 + offsetX;
+                ey = camera.y + canvas.height / 2 + offsetY;
+            } else {
+                // Hits horizontal sides (Top/Bottom)
+                // y = sign(s) * H
+                // x = y * cot(theta) = y * (c/s)
+                const offsetY = Math.sign(s) * halfH;
+                const offsetX = offsetY * (c / s);
+                ex = camera.x + canvas.width / 2 + offsetX;
+                ey = camera.y + canvas.height / 2 + offsetY;
+            }
+
+            const type = Math.floor(gameTime / 1800) % 3;
+            // MODIFIED HP SCALING: Back to standard (no 0.66)
+            const hp = 10 + (player.level * 10);
+            // INCREASED ENEMY SPEED: Harder to outrun
+            // INCREASED ENEMY SPEED: Harder to outrun
+            let speed = (1.2 + (Math.random() * 0.5) + (player.level * 0.05)) * gameScale;
+            // Mobile Scaling - Removed as per request
+
+
+            enemies.push({ x: ex, y: ey, speed: speed, hp: hp, maxHp: hp, type: type, w: 30 });
+        }
+
+        function updateEnemies() {
+            // If frozen, do not move enemies or check collisions
+            if (freezeTimer > 0) return;
+
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                const e = enemies[i];
+                const angle = Math.atan2(player.y - e.y, player.x - e.x);
+                e.x += Math.cos(angle) * e.speed;
+                e.y += Math.sin(angle) * e.speed;
+
+                const dist = Math.hypot(player.x - e.x, player.y - e.y);
+                const hitDist = (e.type === 'boss' ? 50 : 30) * gameScale;
+
+                if (dist < hitDist) {
+                    player.hp -= 0.5;
+                    if (gameTime % 20 === 0) synthHurt();
+                    updateHUD();
+                    if (player.hp <= 0) gameOver();
+                }
+            }
+        }
+
+        function updateWeapons() {
+            player.weapons.forEach(w => {
+                if (w.type === 'orb') {
+                    w.angle += 0.05;
+                    const projectileCount = w.level;
+                    for (let i = 0; i < projectileCount; i++) {
+                        const theta = w.angle + (i * (Math.PI * 2 / projectileCount));
+                        const orbX = player.x + Math.cos(theta) * (w.range * gameScale);
+                        const orbY = player.y + Math.sin(theta) * (w.range * gameScale);
+
+                        if (gameTime % 20 === 0) {
+                            enemies.forEach((e, idx) => {
+                                const hitRadius = (e.type === 'boss' ? 50 : 30) * gameScale;
+                                if (Math.hypot(orbX - e.x, orbY - e.y) < hitRadius) {
+                                    damageEnemy(idx, w.dmg * player.stats.might);
+                                    synthShoot('orb');
+                                }
+                            });
+                        }
+                    }
+                } else if (w.type === 'garlic') {
+                    if (gameTime % 20 === 0) {
+                        const range = (60 + (w.level * 10)) * gameScale;
+                        let hit = false;
+                        enemies.forEach((e, idx) => {
+                            const d = Math.hypot(player.x - e.x, player.y - e.y);
+                            if (d < range + (e.type === 'boss' ? 40 : 20)) {
+                                damageEnemy(idx, w.dmg * player.stats.might);
+                                hit = true;
+                            }
+                        });
+                        if (hit) synthShoot('garlic');
+                    }
+                } else {
+                    w.timer++;
+                    if (w.timer >= w.cooldown / player.stats.cooldown) {
+                        w.timer = 0;
+                        fireWeapon(w);
+                    }
+                }
+            });
+        }
+
+        function fireWeapon(w) {
+            if (w.type === 'wand') {
+                let nearest = null, minDist = 9999;
+                enemies.forEach(e => {
+                    const d = Math.hypot(e.x - player.x, e.y - player.y);
+                    if (d < minDist) { minDist = d; nearest = e; }
+                });
+
+                if (nearest) {
+                    synthShoot('wand');
+                    const angle = Math.atan2(nearest.y - player.y, nearest.x - player.x);
+                    bullets.push({
+                        x: player.x, y: player.y,
+                        vx: Math.cos(angle) * 8 * gameScale, vy: Math.sin(angle) * 8 * gameScale,
+                        dmg: 6 * player.stats.might, life: 60, type: 'wand'
+                    });
+                }
+            } else if (w.type === 'whip') {
+                synthShoot('whip');
+                const attacks = [];
+                attacks.push({ dir: player.facing, offsetY: 0 });
+                if (w.level >= 2) attacks.push({ dir: -player.facing, offsetY: 0 });
+                if (w.level >= 3) attacks.push({ dir: player.facing, offsetY: -15 });
+                if (w.level >= 4) attacks.push({ dir: -player.facing, offsetY: -15 });
+
+                const whipW = 120 * gameScale;
+                const whipH = 60 * gameScale;
+                const offset = 40 * gameScale;
+
+                attacks.forEach(atk => {
+                    bullets.push({
+                        x: player.x + (atk.dir * offset),
+                        y: player.y + atk.offsetY,
+                        vx: atk.dir * 4 * gameScale, vy: 0,
+                        w: whipW, h: whipH, dmg: 15 * player.stats.might,
+                        life: 8, type: 'whip', facing: atk.dir
+                    });
+                });
+            } else if (w.type === 'axe') {
+                synthShoot('axe');
+                const vx = player.facing * 3 * gameScale;
+                const vy = -12 * gameScale;
+                const count = w.level;
+                const axeSize = 20 * gameScale;
+
+                for (let i = 0; i < count; i++) {
+                    const spread = (i - (count - 1) / 2) * 1.5 * gameScale;
+                    bullets.push({
+                        x: player.x, y: player.y,
+                        vx: vx + spread, vy: vy,
+                        w: axeSize, h: axeSize, dmg: 12 * player.stats.might,
+                        life: 100, type: 'axe', gravity: 0.5 * gameScale
+                    });
+                }
+            } else if (w.type === 'cross') {
+                synthShoot('cross');
+                let nearest = null, minDist = 9999;
+                enemies.forEach(e => {
+                    const d = Math.hypot(e.x - player.x, e.y - player.y);
+                    if (d < minDist) { minDist = d; nearest = e; }
+                });
+
+                let targetX = nearest ? nearest.x : player.x + (player.facing * 200);
+                let targetY = nearest ? nearest.y : player.y;
+                let angle = Math.atan2(targetY - player.y, targetX - player.x);
+
+                const speed = 7 * gameScale;
+                const count = w.level > 2 ? 2 : 1;
+                const crossSize = 20 * gameScale;
+
+                for (let i = 0; i < count; i++) {
+                    const offset = i * 0.2;
+                    bullets.push({
+                        x: player.x, y: player.y,
+                        vx: Math.cos(angle + offset) * speed, vy: Math.sin(angle + offset) * speed,
+                        w: crossSize, h: crossSize, dmg: 6 * player.stats.might,
+                        life: 120, type: 'cross', returnTimer: 40
+                    });
+                }
+            } else if (w.type === 'knife') {
+                synthShoot('knife');
+                const count = w.level;
+                const speed = 12 * gameScale;
+                const knifeSize = 25 * gameScale;
+
+                for (let i = 0; i < count; i++) {
+                    const spreadAngle = (i - (count - 1) / 2) * 0.1;
+                    const baseAngle = player.facing > 0 ? 0 : Math.PI;
+                    const finalAngle = baseAngle + spreadAngle;
+
+                    bullets.push({
+                        x: player.x, y: player.y,
+                        vx: Math.cos(finalAngle) * speed, vy: Math.sin(finalAngle) * speed,
+                        w: knifeSize, h: knifeSize / 3, dmg: 8 * player.stats.might,
+                        life: 60, type: 'knife', angle: finalAngle
+                    });
+                }
+            }
+        }
+
+        function updateBullets() {
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                const b = bullets[i];
+                b.x += b.vx;
+                b.y += b.vy;
+                b.life--;
+
+                if (b.type === 'axe') {
+                    b.vy += b.gravity;
+                    b.angle = (b.angle || 0) + 0.3;
+                } else if (b.type === 'cross') {
+                    b.angle = (b.angle || 0) - 0.3;
+                    if (b.returnTimer > 0) {
+                        b.returnTimer--;
+                    } else {
+                        if (!b.reversed) {
+                            b.vx *= -1;
+                            b.vy *= -1;
+                            b.reversed = true;
+                        }
+                    }
+                }
+
+                for (let j = enemies.length - 1; j >= 0; j--) {
+                    const e = enemies[j];
+                    const hitW = (e.type === 'boss' ? 60 : 20) * gameScale;
+
+                    if (b.type === 'wand') {
+                        if (Math.hypot(b.x - e.x, b.y - e.y) < hitW) {
+                            damageEnemy(j, b.dmg);
+                            b.life = 0;
+                            break;
+                        }
+                    } else if (b.type === 'knife') {
+                        if (Math.hypot(b.x - e.x, b.y - e.y) < hitW) {
+                            damageEnemy(j, b.dmg);
+                            b.life = 0;
+                            break;
+                        }
+                    } else if (b.type === 'whip' || b.type === 'axe' || b.type === 'cross') {
+                        const range = (b.w / 2 + 20) * (b.type === 'whip' ? 1 : 0.8); // Adjust hitbox slightly
+                        if (Math.abs(b.x - e.x) < range && Math.abs(b.y - e.y) < range) {
+                            if (!b.hitList) b.hitList = [];
+                            if (!b.hitList.includes(e)) {
+                                damageEnemy(j, b.dmg);
+                                b.hitList.push(e);
+                            }
+                        }
+                    }
+                }
+
+                // Remove bullets that are off-screen (relative to camera) or expired
+                const margin = 200;
+                const offLeft = b.x < camera.x - margin;
+                const offRight = b.x > camera.x + canvas.width + margin;
+                const offTop = b.y < camera.y - margin;
+                const offBottom = b.y > camera.y + canvas.height + margin;
+
+                if (b.life <= 0 || offLeft || offRight || offTop || offBottom) {
+                    bullets.splice(i, 1);
+                }
+            }
+        }
+
+        function damageEnemy(index, amount) {
+            const e = enemies[index];
+            e.hp -= amount;
+
+            const div = document.createElement('div');
+            div.className = 'damage-text';
+            // Convert world coordinates to screen coordinates
+            div.style.left = (e.x - camera.x) + 'px';
+            div.style.top = (e.y - camera.y) + 'px';
+            div.innerText = Math.floor(amount);
+            document.body.appendChild(div);
+            setTimeout(() => div.remove(), 500);
+
+            if (e.hp <= 0) {
+                synthHit();
+                if (e.type === 'boss') {
+                    gems.push({ x: e.x, y: e.y, val: 50, type: 'chest' });
+                    // Do not reset killCount here, it resets on spawn
+                } else {
+                    gems.push({ x: e.x, y: e.y, val: 5, type: 'xp' });
+                    killCount++;
+                }
+                enemies.splice(index, 1);
+                document.getElementById('killDisplay').innerText = parseInt(document.getElementById('killDisplay').innerText) + 1;
+            }
+        }
+
+        function updateGems() {
+            for (let i = gems.length - 1; i >= 0; i--) {
+                const g = gems[i];
+                const d = Math.hypot(player.x - g.x, player.y - g.y);
+                if (d < 100 * gameScale) { g.x += (player.x - g.x) * 0.1; g.y += (player.y - g.y) * 0.1; }
+                if (d < 30 * gameScale) {
+                    synthGem();
+                    if (g.type === 'chest') { triggerTreasureEvent(); } else { addXp(g.val); }
+                    gems.splice(i, 1);
+                }
+            }
+        }
+
+        function addXp(amount) {
+            player.xp += amount;
+            if (player.xp >= player.nextLevelXp) {
+                player.xp -= player.nextLevelXp;
+                player.level++;
+                player.nextLevelXp = Math.floor(player.nextLevelXp * 1.5);
+                synthLevelUp();
+                triggerLevelUp();
+            }
+            updateHUD();
+        }
+
+        function triggerLevelUp() {
+            rewardContext = 'levelup';
+            gameState = 'PAUSED';
+            showPowerUpSelection();
+        }
+
+        function triggerTreasureEvent() {
+            rewardContext = 'chest';
+            gameState = 'PAUSED';
+            const types = ['spelling', 'wordrec', 'scramble'];
+            const type = types[Math.floor(Math.random() * types.length)];
+            activeMiniGame = type;
+            if (type === 'spelling') startSpellingGame();
+            if (type === 'wordrec') startWordRecGame();
+            if (type === 'scramble') startGrammarGame();
+        }
+
+        function showPowerUpSelection() {
+            const shuffled = [...POWER_UPS].sort(() => 0.5 - Math.random());
+            const selection = shuffled.slice(0, 3);
+            const container = document.getElementById('powerup-cards-container');
+            container.innerHTML = '';
+            const gameTypes = ['spelling', 'wordrec', 'scramble'];
+
+            selection.forEach((reward, index) => {
+                const gameType = gameTypes[index];
+                let name = reward.name;
+                let desc = reward.desc;
+                let isUpgrade = false;
+
+                if (reward.type === 'weapon') {
+                    const existing = player.weapons.find(w => w.type === reward.id);
+                    if (existing) {
+                        isUpgrade = true;
+                        name = `Upgrade: ${reward.name} (Lvl ${existing.level + 1})`;
+                        if (reward.id === 'wand') desc = "Fires faster!";
+                        if (reward.id === 'whip') {
+                            const nextLvl = existing.level + 1;
+                            if (nextLvl === 2) desc = "Adds Back Attack!";
+                            if (nextLvl === 3) desc = "Double Front Attack!";
+                            if (nextLvl === 4) desc = "Double Back Attack!";
+                            if (nextLvl > 4) desc = "+5 Damage";
+                        }
+                        if (reward.id === 'orb') desc = "Adds another protective orb!";
+                        if (reward.id === 'axe') desc = "Add one more axe";
+                        if (reward.id === 'cross') desc = "Faster boomerang return!";
+                        if (reward.id === 'garlic') desc = "Larger area of effect!";
+                        if (reward.id === 'knife') desc = "Throws an extra knife!";
+                    }
+                }
+
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.onclick = () => selectPowerUp(gameType, reward);
+                let badge = isUpgrade ? `<div class="upgrade-badge">UPGRADE!</div>` : '';
+                card.innerHTML = `${badge}<div class="text-6xl mb-4">${reward.icon}</div><h3 class="text-xl font-bold mb-2 text-purple-700">${name}</h3><p class="text-sm text-gray-500">${desc}</p>`;
+                container.appendChild(card);
+            });
+            document.getElementById('levelUpMenu').classList.remove('hidden');
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            // Reset context state to ensure no leakage from previous frames
+            ctx.globalAlpha = 1;
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = 'white';
+
+
+            // Draw grassy plain background with decorations
+            ctx.save();
+
+            // Fill with grass gradient
+            const grassGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            grassGradient.addColorStop(0, '#2d5016');
+            grassGradient.addColorStop(0.5, '#3d6b1e');
+            grassGradient.addColorStop(1, '#2d5016');
+            ctx.fillStyle = grassGradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Seeded random function for consistent decoration placement
+            function seededRandom(x, y) {
+                const n = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+                return n - Math.floor(n);
+            }
+
+            // Tile-based decoration system
+            const tileSize = 200;
+            const decorations = ['🌲', '🌳', '🌴', '🌿', '🪨', '🌸', '🌺', '🍀'];
+            const smallDecorations = ['🌱', '🌾', '🍃', '🌼'];
+
+            // Calculate visible tile range
+            const startTileX = Math.floor(camera.x / tileSize) - 1;
+            const endTileX = Math.ceil((camera.x + canvas.width) / tileSize) + 1;
+            const startTileY = Math.floor(camera.y / tileSize) - 1;
+            const endTileY = Math.ceil((camera.y + canvas.height) / tileSize) + 1;
+
+            ctx.font = '24px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            // Draw decorations for visible tiles
+            for (let tileX = startTileX; tileX <= endTileX; tileX++) {
+                for (let tileY = startTileY; tileY <= endTileY; tileY++) {
+                    const baseSeed = seededRandom(tileX * 1000, tileY * 1000);
+
+                    // Number of decorations per tile (2-5)
+                    const numDecorations = 2 + Math.floor(baseSeed * 4);
+
+                    for (let d = 0; d < numDecorations; d++) {
+                        const seed1 = seededRandom(tileX + d * 17, tileY + d * 31);
+                        const seed2 = seededRandom(tileX + d * 23, tileY + d * 47);
+                        const seed3 = seededRandom(tileX + d * 37, tileY + d * 53);
+
+                        // World position of decoration
+                        const worldX = tileX * tileSize + seed1 * tileSize;
+                        const worldY = tileY * tileSize + seed2 * tileSize;
+
+                        // Screen position
+                        const screenX = worldX - camera.x;
+                        const screenY = worldY - camera.y;
+
+                        // Choose decoration type
+                        const isLarge = seed3 < 0.3;
+                        const decorList = isLarge ? decorations : smallDecorations;
+                        const decorIndex = Math.floor(seed3 * decorList.length * 3) % decorList.length;
+                        const decor = decorList[decorIndex];
+
+                        // Size variation
+                        const size = isLarge ? (16 + seed1 * 16) : (10 + seed1 * 8);
+                        ctx.font = size + 'px Arial';
+
+                        // Slight transparency for depth
+                        ctx.globalAlpha = 0.6 + seed2 * 0.4;
+
+                        ctx.fillText(decor, screenX, screenY);
+                    }
+                }
+            }
+
+            ctx.globalAlpha = 1;
+            ctx.restore();
+
+            // Apply camera transform for world objects
+            ctx.save();
+            ctx.translate(-camera.x, -camera.y);
+
+            // Gems (world space)
+            // Gems (world space)
+            gems.forEach(g => {
+                ctx.fillStyle = g.type === 'chest' ? '#FFD700' : '#00ff88';
+                ctx.beginPath();
+                if (g.type === 'chest') {
+                    ctx.font = (30 * gameScale) + "px Arial";
+                    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🎁", g.x, g.y);
+                } else {
+                    // Enhanced visibility for XP gems
+                    ctx.save();
+                    ctx.shadowBlur = 10; // Add glow
+                    ctx.shadowColor = "white";
+                    ctx.arc(g.x, g.y, 6 * gameScale, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = "white"; // White outline
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            });
+
+            // Enemies (world space)
+            ctx.globalAlpha = 1.0; // Ensure opacity is reset
+            ctx.fillStyle = 'white'; // Reset fillStyle to solid color for emojis
+            enemies.forEach(e => {
+                const fontSize = (e.type === 'boss' ? 80 : 50) * gameScale; // Increased size
+                ctx.font = fontSize + 'px Arial';
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+
+                // Add glow for visibility against dark grass
+                ctx.save();
+                ctx.shadowColor = 'white';
+                ctx.shadowBlur = 10;
+
+                let sprite = '👾';
+                if (e.type === 1) sprite = '🦇';
+                if (e.type === 2) sprite = '🧟';
+                if (e.type === 'boss') sprite = '👹';
+                ctx.fillText(sprite, e.x, e.y);
+                ctx.restore();
+            });
+
+            // Player (world space - but appears centered due to camera)
+            ctx.globalAlpha = 1.0; // Ensure opacity is reset
+            ctx.fillStyle = 'white'; // Reset fillStyle
+            ctx.font = (50 * gameScale) + 'px Arial'; // Increased size
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.save();
+            ctx.translate(player.x, player.y);
+            // Player glow
+            ctx.shadowColor = 'rgba(0, 255, 255, 0.8)';
+            ctx.shadowBlur = 15;
+
+            if (player.facing < 0) ctx.scale(-1, 1);
+            ctx.fillText('🧙‍♂️', 0, 0);
+            ctx.restore();
+
+            // Bullets (world space)
+            bullets.forEach(b => {
+                if (b.type === 'wand') {
+                    ctx.save();
+                    ctx.shadowBlur = 15; // Strong glow
+                    ctx.shadowColor = "#00ffff";
+                    ctx.fillStyle = '#e0ffff'; // Brighter center
+                    ctx.beginPath();
+                    ctx.arc(b.x, b.y, 7 * gameScale, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = "white"; // White outline
+                    ctx.stroke();
+                    ctx.restore();
+                } else if (b.type === 'whip') {
+                    ctx.save(); ctx.translate(b.x, b.y);
+                    if (b.facing < 0) ctx.scale(-1, 1);
+                    ctx.globalAlpha = b.life / 8;
+                    ctx.shadowBlur = 20; ctx.shadowColor = "cyan";
+                    ctx.strokeStyle = "white"; ctx.lineWidth = 4; ctx.lineCap = "round";
+                    ctx.beginPath(); ctx.arc(-20, 0, 60 * gameScale, -0.5, 0.5); ctx.stroke();
+                    ctx.strokeStyle = "rgba(0,255,255,0.5)"; ctx.lineWidth = 10; ctx.stroke();
+                    ctx.restore();
+                } else if (b.type === 'axe') {
+                    ctx.save();
+                    ctx.translate(b.x, b.y);
+                    ctx.rotate(b.angle || 0);
+                    ctx.font = (24 * gameScale) + "px Arial";
+                    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+                    ctx.fillText("🪓", 0, 0);
+                    ctx.restore();
+                } else if (b.type === 'cross') {
+                    ctx.save();
+                    ctx.translate(b.x, b.y);
+                    ctx.rotate(b.angle || 0);
+                    ctx.font = (24 * gameScale) + "px Arial";
+                    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+                    ctx.fillText("✝️", 0, 0);
+                    ctx.restore();
+                } else if (b.type === 'knife') {
+                    ctx.save();
+                    ctx.translate(b.x, b.y);
+                    ctx.rotate(b.angle);
+                    ctx.font = (24 * gameScale) + "px Arial";
+                    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+                    ctx.fillText("🔪", 0, 0);
+                    ctx.restore();
+                }
+            });
+
+            // Orbits (world space)
+            player.weapons.forEach(w => {
+                if (w.type === 'orb') {
+                    const count = w.level;
+                    for (let i = 0; i < count; i++) {
+                        const theta = w.angle + (i * (Math.PI * 2 / count));
+                        const ox = player.x + Math.cos(theta) * (w.range * gameScale);
+                        const oy = player.y + Math.sin(theta) * (w.range * gameScale);
+                        ctx.font = (24 * gameScale) + 'px Arial';
+                        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🔮', ox, oy);
+                    }
+                }
+                if (w.type === 'garlic') {
+                    const range = (60 + (w.level * 10)) * gameScale;
+                    ctx.save();
+                    ctx.translate(player.x, player.y);
+                    ctx.beginPath();
+                    ctx.arc(0, 0, range, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(255, 200, 200, ${0.1 + (Math.sin(gameTime * 0.1) * 0.05)})`;
+                    ctx.fill();
+                    ctx.strokeStyle = `rgba(255, 100, 100, 0.3)`;
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            });
+
+            // End camera transform
+            ctx.restore();
+
+            // Joystick (screen space - not affected by camera)
+            if (joystick.active) {
+                ctx.beginPath(); ctx.arc(joystick.originX, joystick.originY, 50, 0, Math.PI * 2);
+                ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 4; ctx.stroke();
+                ctx.beginPath(); ctx.arc(joystick.x, joystick.y, 20, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fill();
+            }
+        }
+
+        function updateHUD() {
+            const pct = Math.min(100, (player.xp / player.nextLevelXp) * 100);
+            document.getElementById('xpBar').style.width = pct + '%';
+            document.getElementById('levelDisplay').innerText = player.level;
+
+            const hpPct = Math.max(0, (player.hp / player.maxHp) * 100);
+            document.getElementById('hpBarFill').style.width = hpPct + '%';
+            document.getElementById('hpText').innerText = `${Math.floor(player.hp)}/${player.maxHp}`;
+
+            const invDiv = document.getElementById('inventory');
+            invDiv.innerHTML = '';
+            player.weapons.forEach(w => {
+                const slot = document.createElement('div');
+                slot.className = 'inv-slot';
+                let icon = '';
+                if (w.type === 'wand') icon = '✨';
+                if (w.type === 'whip') icon = '🪄';
+                if (w.type === 'orb') icon = '🔮';
+                if (w.type === 'axe') icon = '🪓';
+                if (w.type === 'cross') icon = '✝️';
+                if (w.type === 'garlic') icon = '🧄';
+                if (w.type === 'knife') icon = '🔪';
+                slot.innerHTML = `${icon}<div class="inv-level">${w.level || 1}</div>`;
+                invDiv.appendChild(slot);
+            });
+            if (player.stats.might > 1) {
+                const lvl = Math.round((player.stats.might - 1) * 10);
+                if (lvl > 0) invDiv.innerHTML += `<div class="inv-slot">🥬<div class="inv-level">${lvl}</div></div>`;
+            }
+            if (player.stats.speed > 1) {
+                const lvl = Math.round((player.stats.speed - 1) * 10);
+                if (lvl > 0) invDiv.innerHTML += `<div class="inv-slot">👟<div class="inv-level">${lvl}</div></div>`;
+            }
+        }
+
+        function formatTime(secs) {
+            const m = Math.floor(secs / 60);
+            const s = secs % 60;
+            return `${m < 10 ? '0' + m : m}:${s < 10 ? '0' + s : s}`;
+        }
+
+        function gameOver() {
+            gameState = 'GAME_OVER';
+            document.getElementById('finalTime').innerText = document.getElementById('timerDisplay').innerText;
+
+            // Display selected content
+            const book = document.getElementById('sel-book').value;
+            const unit = document.getElementById('sel-unit').value;
+            document.getElementById('finalContentDisplay').innerText = `${book} - Unit ${unit}`;
+
+            document.getElementById('gameOverScreen').classList.remove('hidden');
+        }
+
+        /* --- ESL MINI GAMES LOGIC --- */
+        function selectPowerUp(type, rewardObj) {
+            pendingReward = rewardObj;
+            document.getElementById('levelUpMenu').classList.add('hidden');
+            activeMiniGame = type;
+
+            isFirstAttempt = true;
+
+            if (type === 'spelling') startSpellingGame();
+            if (type === 'wordrec') startWordRecGame();
+            if (type === 'scramble') startGrammarGame();
+        }
+
+        function applyReward(reward) {
+            if (!reward) return;
+            if (reward.type === 'weapon') {
+                const existing = player.weapons.find(w => w.type === reward.id);
+                if (existing) {
+                    existing.level++;
+                    if (reward.id === 'wand') existing.cooldown = Math.max(5, existing.cooldown - 8); // Improved scaling
+                    if (reward.id === 'cross') existing.cooldown = Math.max(20, existing.cooldown - 5);
+                    if (reward.id === 'knife') existing.cooldown = Math.max(5, existing.cooldown - 2);
+                } else {
+                    if (reward.id === 'whip') player.weapons.push({ type: 'whip', level: 1, timer: 0, cooldown: 60 });
+                    if (reward.id === 'wand') player.weapons.push({ type: 'wand', level: 1, timer: 0, cooldown: 30 }); // Buffed base speed (was 60)
+                    if (reward.id === 'axe') player.weapons.push({ type: 'axe', level: 1, timer: 0, cooldown: 70 });
+                    if (reward.id === 'cross') player.weapons.push({ type: 'cross', level: 1, timer: 0, cooldown: 80 });
+                    if (reward.id === 'orb') {
+                        player.weapons.push({ type: 'orb', level: 1, angle: 0, range: 100, dmg: 5, timer: 0 }); // Increased range (was 70)
+                    }
+                    if (reward.id === 'garlic') player.weapons.push({ type: 'garlic', level: 1, dmg: 2, timer: 0 });
+                    if (reward.id === 'knife') player.weapons.push({ type: 'knife', level: 1, timer: 0, cooldown: 20 });
+                }
+            } else if (reward.type === 'stat') {
+                if (reward.id === 'might') player.stats.might += 0.1;
+                if (reward.id === 'speed') player.stats.speed += 0.1;
+            } else if (reward.type === 'heal') {
+                player.hp = Math.min(player.maxHp, player.hp + 30);
+            }
+            updateHUD();
+        }
+
+        // --- SPELLING GAME ---
+        function startSpellingGame() {
+            const word = SPELLING_WORDS[Math.floor(Math.random() * SPELLING_WORDS.length)];
+            currentTTSWord = word;
+            spellingInput = "";
+
+            const totalChars = word.length;
+            let missingCount = Math.min(totalChars, 1 + (player.level - 1));
+
+            const indices = Array.from({ length: totalChars }, (_, i) => i);
+            indices.sort(() => 0.5 - Math.random());
+            const missingIndices = indices.slice(0, missingCount);
+
+            let displayStr = "";
+            for (let i = 0; i < totalChars; i++) {
+                if (missingIndices.includes(i)) displayStr += "_";
+                else displayStr += word[i];
+            }
+
+            const template = [];
+            let inputNeeded = [];
+
+            for (let i = 0; i < totalChars; i++) {
+                if (missingIndices.includes(i)) {
+                    template.push(null);
+                    inputNeeded.push(word[i]);
+                } else {
+                    template.push(word[i]);
+                }
+            }
+
+            missingIndices.sort((a, b) => a - b);
+            const sortedMissingChars = missingIndices.map(idx => word[idx]);
+
+            const gameEl = document.getElementById('spellingGame');
+            gameEl.dataset.targetWord = word;
+            gameEl.dataset.template = JSON.stringify(template);
+            gameEl.dataset.missingChars = JSON.stringify(sortedMissingChars);
+            gameEl.dataset.currentInput = "";
+
+            updateSpellingDisplay();
+
+            const display = document.getElementById('spelling-input-display');
+            display.classList.remove('text-red-500', 'shake');
+            document.getElementById('spelling-result-action').classList.add('hidden');
+            document.getElementById('spelling-actions').classList.remove('hidden');
+
+            document.getElementById('spellingGame').classList.remove('hidden');
+
+            const keys = [...sortedMissingChars];
+            keys.sort(() => 0.5 - Math.random());
+
+            const container = document.getElementById('spelling-keyboard');
+            container.innerHTML = '';
+            keys.forEach(char => {
+                const bubble = document.createElement('div');
+                bubble.className = 'letter-bubble'; bubble.innerText = char;
+                bubble.onclick = () => handleSpellingInput(char, bubble);
+                container.appendChild(bubble);
+            });
+            setTimeout(playTTS, 500);
+        }
+
+        function handleSpellingInput(char, bubble) {
+            const gameEl = document.getElementById('spellingGame');
+            const missingChars = JSON.parse(gameEl.dataset.missingChars);
+            let currentInput = gameEl.dataset.currentInput;
+
+            if (currentInput.length < missingChars.length) {
+                currentInput += char;
+                gameEl.dataset.currentInput = currentInput;
+                bubble.style.visibility = 'hidden';
+                updateSpellingDisplay();
+            }
+        }
+
+        function updateSpellingDisplay() {
+            const gameEl = document.getElementById('spellingGame');
+            const template = JSON.parse(gameEl.dataset.template);
+            const currentInput = gameEl.dataset.currentInput;
+            let displayHtml = "";
+            let inputIdx = 0;
+
+            template.forEach(char => {
+                if (char === null) {
+                    if (inputIdx < currentInput.length) {
+                        displayHtml += `<span class="text-blue-600 underline">${currentInput[inputIdx]}</span>`;
+                        inputIdx++;
+                    } else {
+                        displayHtml += "_";
+                    }
+                } else {
+                    displayHtml += char;
+                }
+            });
+            document.getElementById('spelling-input-display').innerHTML = displayHtml;
+        }
+
+        function clearSpelling() {
+            const gameEl = document.getElementById('spellingGame');
+            gameEl.dataset.currentInput = "";
+            updateSpellingDisplay();
+
+            const display = document.getElementById('spelling-input-display');
+            display.classList.remove('text-red-500', 'shake');
+            document.querySelectorAll('.letter-bubble').forEach(b => b.style.visibility = 'visible');
+        }
+
+        function checkSpelling() {
+            const gameEl = document.getElementById('spellingGame');
+            const currentInput = gameEl.dataset.currentInput;
+            const missingChars = JSON.parse(gameEl.dataset.missingChars);
+
+            if (currentInput === missingChars.join('')) {
+                handleMinigameSuccess('spelling');
+            } else {
+                const display = document.getElementById('spelling-input-display');
+                display.classList.add('text-red-500', 'shake');
+                synthError();
+                setTimeout(() => display.classList.remove('shake'), 500);
+                isFirstAttempt = false;
+            }
+        }
+
+        // --- WORD REC GAME ---
+        function startWordRecGame() {
+            const pair = SIGHT_WORDS[Math.floor(Math.random() * SIGHT_WORDS.length)];
+            currentTTSWord = pair[0];
+            const target = pair[0];
+
+            let choiceCount = 2;
+            if (player.level >= 5) choiceCount = 3;
+            if (player.level >= 10) choiceCount = 4;
+
+            let choices = [target];
+            // Only use words from SIGHT_WORDS for distractors
+            const pool = SIGHT_WORDS.flat().filter(w => w !== target);
+            pool.sort(() => 0.5 - Math.random());
+
+            let added = 0;
+            for (let w of pool) {
+                if (added >= choiceCount - 1) break;
+                if (!choices.includes(w)) {
+                    choices.push(w);
+                    added++;
+                }
+            }
+            choices.sort(() => 0.5 - Math.random());
+
+            const container = document.getElementById('rec-options');
+            container.innerHTML = '';
+            container.classList.remove('hidden');
+
+            choices.forEach(word => {
+                const btn = document.createElement('button');
+                btn.className = "game-btn text-2xl py-8 min-w-[150px]";
+                btn.innerText = word;
+                btn.onclick = () => checkWordRec(word, target, btn);
+                container.appendChild(btn);
+            });
+
+            document.getElementById('rec-result-action').classList.add('hidden');
+            document.getElementById('wordRecGame').classList.remove('hidden');
+
+            recTimeLeft = 100; const bar = document.getElementById('rec-timer-bar'); bar.style.width = '100%';
+            if (recTimer) clearInterval(recTimer);
+            recTimer = setInterval(() => {
+                recTimeLeft -= 1; bar.style.width = recTimeLeft + '%';
+                if (recTimeLeft <= 0) {
+                    clearInterval(recTimer);
+                    isFirstAttempt = false;
+                }
+            }, 50);
+            setTimeout(playTTS, 500);
+        }
+
+        function checkWordRec(selectedWord, targetWord, btn) {
+            clearInterval(recTimer);
+
+            if (selectedWord === targetWord) {
+                handleMinigameSuccess('rec');
+            } else {
+                synthError();
+                btn.classList.remove('bg-red-500');
+                void btn.offsetWidth;
+                btn.classList.add('bg-red-500', 'shake');
+                isFirstAttempt = false;
+            }
+        }
+
+        // --- GRAMMAR GAME (Fill in Blanks) ---
+        function startGrammarGame() {
+            const sentenceStr = GRAMMAR_SENTENCES[Math.floor(Math.random() * GRAMMAR_SENTENCES.length)];
+
+            const sentContainer = document.getElementById('sentence-container');
+            const dock = document.getElementById('word-dock');
+            sentContainer.innerHTML = ''; dock.innerHTML = '';
+
+            document.getElementById('grammar-result-action').classList.add('hidden');
+            document.getElementById('grammar-actions').classList.remove('hidden');
+
+            const rawChunks = sentenceStr.split(' ');
+            const tokens = rawChunks.map(chunk => {
+                // Check for trailing punctuation
+                const match = chunk.match(/^(.+?)([,.]+)$/);
+                if (match) {
+                    return { word: match[1], punct: match[2] };
+                }
+                return { word: chunk, punct: '' };
+            });
+
+            // Determine blanks
+            const candidateIndices = tokens.map((_, i) => i);
+            candidateIndices.sort(() => 0.5 - Math.random());
+
+            let numBlanks = player.level;
+            if (numBlanks < 1) numBlanks = 1;
+            if (numBlanks > tokens.length) numBlanks = tokens.length; // Cap at max words
+
+            const blankIndices = candidateIndices.slice(0, numBlanks);
+            const neededOptions = [];
+
+            // Build HTML
+            const sentenceDiv = document.createElement('div');
+            sentenceDiv.className = 'sentence-row';
+
+            tokens.forEach((token, index) => {
+                const isBlank = blankIndices.includes(index);
+
+                if (isBlank) {
+                    neededOptions.push(token.word);
+                    // Drop Zone
+                    const dz = document.createElement('div');
+                    dz.className = 'drop-zone';
+                    dz.dataset.expected = token.word;
+                    sentenceDiv.appendChild(dz);
+
+                    // Punctuation if any
+                    if (token.punct) {
+                        const span = document.createElement('span');
+                        span.innerText = token.punct;
+                        span.className = "mr-2"; // Add spacing after punctuation just in case
+                        sentenceDiv.appendChild(span);
+                    }
+                } else {
+                    const span = document.createElement('span');
+                    span.className = "mx-1";
+                    span.innerText = token.word + token.punct;
+                    sentenceDiv.appendChild(span);
+                }
+            });
+
+            sentContainer.appendChild(sentenceDiv);
+
+            // Populate Dock
+            neededOptions.sort(() => 0.5 - Math.random());
+            neededOptions.forEach(opt => {
+                const wordDiv = document.createElement('div');
+                wordDiv.className = 'draggable';
+                wordDiv.innerText = opt;
+                wordDiv.dataset.value = opt;
+                dock.appendChild(wordDiv);
+            });
+
+            document.getElementById('grammarGame').classList.remove('hidden');
+        }
+
+        document.getElementById('word-dock').addEventListener('click', (e) => {
+            if (e.target.classList.contains('draggable')) {
+                const emptyZone = Array.from(document.querySelectorAll('.drop-zone')).find(z => z.children.length === 0);
+                if (emptyZone) {
+                    e.target.classList.remove('wrong', 'correct');
+                    emptyZone.appendChild(e.target);
+                    emptyZone.classList.add('filled');
+                }
+            }
+        });
+
+        document.getElementById('sentence-container').addEventListener('click', (e) => {
+            if (e.target.classList.contains('draggable')) {
+                const dock = document.getElementById('word-dock');
+                e.target.classList.remove('wrong', 'correct');
+                dock.appendChild(e.target);
+                e.target.parentElement.classList.remove('filled');
+            }
+        });
+
+        function clearGrammar() {
+            const zones = document.querySelectorAll('.drop-zone');
+            const dock = document.getElementById('word-dock');
+            zones.forEach(zone => {
+                if (zone.children.length > 0) {
+                    const item = zone.children[0];
+                    item.classList.remove('wrong', 'correct');
+                    dock.appendChild(item);
+                    zone.classList.remove('filled');
+                }
+            });
+        }
+
+        function checkGrammar() {
+            const zones = document.querySelectorAll('.drop-zone');
+            let allCorrect = true;
+            let anyFilled = false;
+
+            zones.forEach(zone => {
+                if (zone.children.length > 0) {
+                    anyFilled = true;
+                    const item = zone.children[0];
+                    const placedWord = item.innerText;
+                    const expectedWord = zone.dataset.expected;
+
+                    if (placedWord === expectedWord) {
+                        item.classList.add('correct');
+                        item.classList.remove('wrong');
+                    } else {
+                        item.classList.add('wrong');
+                        item.classList.remove('correct');
+                        allCorrect = false;
+                    }
+                } else {
+                    allCorrect = false;
+                }
+            });
+
+            if (anyFilled && !allCorrect) {
+                synthError();
+                isFirstAttempt = false;
+            }
+
+            if (allCorrect) {
+                handleMinigameSuccess('grammar');
+            }
+        }
+
+        function handleMinigameSuccess(gameType) {
+            let containerId, actionsId, resultId;
+
+            if (gameType === 'spelling') {
+                containerId = 'spellingGame'; actionsId = 'spelling-actions'; resultId = 'spelling-result-action';
+            } else if (gameType === 'rec') {
+                containerId = 'wordRecGame'; actionsId = 'rec-options'; resultId = 'rec-result-action';
+            } else {
+                containerId = 'grammarGame'; actionsId = 'grammar-actions'; resultId = 'grammar-result-action';
+            }
+
+            if (actionsId) document.getElementById(actionsId).classList.add('hidden');
+
+            const resultDiv = document.getElementById(resultId);
+            resultDiv.classList.remove('hidden');
+
+            if (isFirstAttempt) {
+                resultDiv.innerHTML = `<button onclick="claimReward(true)" class="game-btn bg-green-500 text-2xl py-4 px-8 animate-bounce">GET POWER UP!</button>`;
+            } else {
+                resultDiv.innerHTML = `<div class="text-xl mb-4 text-orange-500 font-bold">Well done! Try for first time next round!</div>
+                                       <button onclick="claimReward(false)" class="game-btn bg-blue-500 text-2xl py-4 px-8">CONTINUE (NO REWARD)</button>`;
+            }
+        }
+
+        function claimReward(grantPowerUp) {
+            document.getElementById('spellingGame').classList.add('hidden');
+            document.getElementById('wordRecGame').classList.add('hidden');
+            document.getElementById('grammarGame').classList.add('hidden');
+
+            if (grantPowerUp) {
+                if (rewardContext === 'chest') {
+                    const reward = POWER_UPS[Math.floor(Math.random() * POWER_UPS.length)];
+                    applyReward(reward);
+                } else {
+                    applyReward(pendingReward);
+                }
+            }
+            gameState = 'PLAYING';
+            // Freeze enemies for ~0.5 seconds (30 frames at 60fps)
+            freezeTimer = 30;
+        }
+
+        function closeFeedback() {
+            document.getElementById('feedbackOverlay').classList.add('hidden');
+            document.getElementById('feedbackCard').classList.add('scale-0');
+            gameState = 'PLAYING';
+        }
+    </script>
+</body>
+
+</html>
